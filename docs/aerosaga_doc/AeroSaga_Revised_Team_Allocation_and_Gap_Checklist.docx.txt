@@ -1,0 +1,90 @@
+AEROSAGA — REVISED TEAM TASK ALLOCATION
+Temporal.io Autonomous Drone Mission Control | Integration-aware improvement plan
+Purpose: Keep the existing four-team division, identify gaps against the project brief and supplied UI design, and finish the remaining work without redoing integration already completed. This is a proposed completion checklist, not a claim that listed features are already implemented.
+1. Project Scope and Rules
+Build a simulated drone-fleet control demo using Java, Spring Boot, Temporal Java SDK, React, WebSockets, and one selected map library (CesiumJS OR Deck.gl).
+Support at least 50 simulated drones; display drone locations and telemetry; create and monitor missions; demonstrate offline/reconnection recovery and failure compensation.
+Use mock drones unless the team lead explicitly approves real hardware integration. Temporal coordinates durable workflow execution; application code must implement telemetry freshness, signals, timeouts, retries, and simulated commands.
+Do not restart or replace completed integration. First inspect the current repository, branches, APIs, WebSocket messages, and running demo; mark each item DONE / PARTIAL / MISSING / BLOCKED, then implement only gaps.
+Keep the existing Java and Spring Boot versions unless the team lead approves a change. Use feature branches, pull requests, and agreed file ownership.
+2. Team 1 — Frontend App Shell, Login, Dashboard and Fleet Map
+Goal: Deliver the shared React layout and main live fleet dashboard.
+Create/maintain React routing, responsive sidebar/navigation, consistent styles, and reusable UI components.
+Implement login UI with email/username, password, validation, loading/error states, logout control, and demo-only messaging unless real authentication is provided. Do not claim production security or hard-code real credentials.
+Implement dashboard summary cards: total drones, online, offline, low-battery/attention, and active missions. Use backend data after integration; use clearly labelled mock data only during development.
+Implement the selected 3D map with 50+ simulated drone markers. Show drone ID, latitude/longitude, altitude, battery, and connection state; visually distinguish online, offline, low battery, and en-route states.
+Implement marker selection and selected-drone details; map zoom/reset and other basic map controls; show flight path/waypoints where mission data is available.
+Implement the fleet list shown in the design, including search/filter and status/battery indicators. Ensure the list and map use the same drone IDs and data.
+Agree with the team lead whether restricted/geofence zones, notification panel, Analytics, and Settings are required. Implement only the agreed scope; otherwise label them as future/placeholder features rather than implying they work.
+Provide loading, empty, error, and stale-connection states. Read API/WebSocket URLs and shared configuration from one configuration location.
+Definition of done: App and routes run; login validation works as a demo; 50+ markers render; selecting a drone shows details; dashboard counts reflect the agreed data source; no duplicate or inconsistent frontend API/socket contracts.
+3. Team 2 — Mission Controls, Mission List, Details and Timeline
+Goal: Let an operator create missions and observe their actual backend progress.
+Implement mission creation form with drone selection, destination latitude/longitude, mission type and optional package/label; validate required values.
+Implement mission table with mission ID, drone ID, type, destination, status, start/last-update time, progress if supported, and View action.
+Provide agreed filters/tabs for All, Active/In Progress, Completed, and Failed missions; avoid showing hard-coded counts once connected to the backend.
+Implement mission details panel/timeline: Takeoff → Navigate → Drop Package → Return to Base; display current step and statuses including Pending, Active/Running, Completed, Failed, Compensating, Waiting/Offline, and Cancelled where supported.
+On mission submission, show the actual mission ID and workflow ID returned by the backend. Do not show success if the API call fails or is rejected.
+Consume the agreed WebSocket events to update mission rows, progress, timeline, and drone/map state without page refresh. Implement reconnecting, retry, empty, loading, and error states.
+Expose Cancel/Emergency Abort/Return to Base buttons only if the backend supports the corresponding command. Show pending/accepted/rejected outcomes; do not simulate a successful backend command.
+Coordinate shared routes, UI styles, selected-drone state, API client, status names, and event payloads with Teams 1, 3, and 4.
+Definition of done: A mission can be submitted and its returned IDs displayed; status changes arrive from backend events; timeline clearly shows progress/failure/recovery; failed API/socket calls are handled honestly.
+4. Team 3 — Temporal Workflows, Activities and Recovery
+Goal: Implement durable mission orchestration and recovery in Java using Temporal.
+Inspect the existing pom.xml and Java/Spring Boot versions first; add the compatible Temporal Java SDK without arbitrary version upgrades.
+Configure the local Temporal development environment with Docker Compose and document startup steps; register a stable task queue, worker, workflow, and activity types.
+Implement the workflow sequence Takeoff → Navigate → Drop Package → Return to Base using workflow and activity interfaces/implementations.
+Expose workflow query methods for current mission status and current step; agree on the exact state names with Team 4 and the frontend teams.
+Implement reconnection signals and a durable wait with a documented timeout/recovery policy. Use Temporal conditions/signals rather than blocking sleeps or workflow polling loops.
+Implement activity timeouts and retry policies; keep workflow code deterministic and put external I/O/network operations in activities.
+Implement compensation: low battery or package-drop failure should trigger an attempted Return to Base action; record whether compensation succeeded or failed.
+Agree and implement the semantics for operator commands: Cancel, Emergency Abort, and Return to Base. Define whether each command is a signal, cancellation request, or other workflow action; expose only commands actually supported.
+Test worker restart: a running workflow should continue from Temporal history when the worker restarts, provided Temporal Server and its persistence remain available.
+Definition of done: Test mission is visible in Temporal UI; query returns current state; offline/reconnect signal behavior is demonstrated; failure/low-battery compensation is tested; worker restart does not require manually recreating the workflow.
+5. Team 4 — REST API, Telemetry, WebSocket Gateway and Integration
+Goal: Provide the stable backend contract used by the frontend and connect telemetry to Temporal.
+Inspect existing controllers/services/DTOs and current integration first. Preserve working routes and contracts unless a change is agreed by all affected teams.
+Provide or verify: POST /api/missions; GET /api/missions; GET /api/missions/{missionId}; GET /api/drones; GET /api/drones/{droneId}; POST /api/telemetry. Add a cancellation/command route only after agreement with Team 3.
+Validate mission and telemetry requests; return clear errors and the mission ID/workflow ID. Configure CORS for the frontend development origin.
+Provide mock telemetry generation and broadcast telemetry and mission-status events over the agreed WebSocket endpoint/topic.
+Use a consistent telemetry DTO with droneId, latitude, longitude, altitude, batteryPercent, connectionStatus, and timestamp. Add speed, temperature, or signal strength only if the team agrees they are needed and can define their simulated source.
+Define telemetry freshness/offline threshold in configuration. Handle stale telemetry, offline state, and reconnection consistently; signal the correct Temporal workflow through an agreed service interface.
+Agree whether mission progress, waypoints, last-seen time, flight time, distance covered, and other fields shown in the UI are backend fields or frontend-derived values. Do not return invented live data.
+Document whether drone/mission demo data is in-memory and resets on restart; do not describe it as durable. Document API examples and WebSocket payloads in README/OpenAPI.
+Definition of done: APIs pass curl/Postman checks; frontend can create a mission; mock telemetry reaches browser via WebSocket; stale/offline/reconnect states are consistent and linked to Temporal; contract matches frontend expectations.
+6. Shared Contract — Must Be Agreed Once
+Drone DTO: droneId, latitude, longitude, altitude, batteryPercent, connectionStatus, timestamp. Optional fields (speed, temperature, signalStrength) must be agreed and documented.
+Mission DTO: missionId, workflowId where applicable, droneId, destination, mission type/package label where applicable, status, currentStep, timestamps, and optional progress/waypoints.
+WebSocket events: TELEMETRY_UPDATE and MISSION_STATUS_UPDATE, with exact casing, required fields, timestamp format, and status enums agreed by all teams.
+Use one agreed spelling/casing for mission states: PENDING, RUNNING, WAITING_FOR_RECONNECT, COMPENSATING, COMPLETED, FAILED, CANCELLED. Map frontend labels to these backend values without inventing new backend states.
+Agree on coordinate order and units (latitude/longitude, altitude and speed units), telemetry freshness threshold, low-battery threshold, and command response format.
+If any contract change is needed after partial integration, update both producer and consumer, add a small integration test, and notify affected teammates before merging.
+7. Integration Plan — Continue From Current Progress
+Checkpoint 1: Audit current implementation and list each requirement as DONE / PARTIAL / MISSING / BLOCKED. Do not redo completed work.
+Checkpoint 2: Verify the agreed API DTOs, status enums, coordinate order, WebSocket endpoint, event names, and command semantics.
+Checkpoint 3: Verify Team 3 can start a test workflow and inspect it in Temporal UI.
+Checkpoint 4: Verify Team 4 endpoints with curl/Postman and confirm mock telemetry broadcasts to a browser.
+Checkpoint 5: Verify Team 1 map/dashboard and Team 2 mission timeline using mock data, then connect them to the existing backend.
+Checkpoint 6: Run end-to-end tests: create mission, receive IDs, watch live telemetry/status, simulate offline/reconnect, and trigger low-battery/package-failure compensation.
+Checkpoint 7: Restart the Spring Boot worker during a running workflow and verify Temporal recovery; record results and known limitations.
+Checkpoint 8: Run the final demo with 50+ simulated drones; verify README setup steps, screenshots/demo evidence, branch/PR reviews, and limitations.
+8. Final Acceptance Checklist
+A developer can follow the README to start the frontend, Spring Boot backend, and Temporal environment.
+The UI renders 50+ simulated drones on the selected map and displays consistent fleet counts/statuses.
+An operator can create a mission and receive the mission/workflow ID.
+Mission progress is visible in the frontend and inspectable in Temporal UI.
+Telemetry changes update the map without refreshing the page.
+Stale/offline drones are represented consistently; reconnection follows the documented workflow policy.
+Low battery or package-drop failure triggers the configured compensation path and records the outcome.
+Only supported operator commands are enabled and their actual results/errors are shown.
+Worker restart resilience is tested and documented.
+API and WebSocket contracts, startup instructions, mock-data limitations, and known issues are documented.
+9. Open Decisions for Team Lead
+Confirm exact Java/Spring Boot versions and current repository architecture.
+Confirm CesiumJS or Deck.gl; use one unless there is a documented reason to combine them.
+Confirm login is demo-only or real authentication is in scope.
+Confirm whether restricted zones, Analytics, Settings, temperature, signal strength, speed, and distance-covered metrics are required or optional.
+Confirm persistence expectations for drone/mission registry data and whether database work is in scope.
+Confirm exact Emergency Abort/Cancel/Return to Base behavior and Week 4 signal-method acceptance criteria.
+Confirm project remains a mock simulation or whether approved hardware integration is in scope.
+Instruction for any coding assistant: First inspect the existing repository and report the current status of each relevant requirement. Preserve completed integration, existing versions, naming conventions, and working code. Identify only the missing or partial items, propose the smallest safe changes, implement incrementally, and provide file paths, run commands, tests, and evidence. Do not invent endpoints, payload fields, security guarantees, real drone control, or successful operations that the backend does not support.

@@ -1,0 +1,88 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AeroSaga WebSocket Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7/bundles/stomp.umd.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 850px; margin: 30px auto; padding: 0 16px; }
+        button { padding: 10px 14px; margin: 5px; cursor: pointer; }
+        #status { font-weight: bold; margin: 16px 0; }
+        pre { background: #f2f2f2; padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    </style>
+</head>
+<body>
+    <h1>AeroSaga WebSocket Test</h1>
+    <p>This page listens for live drone telemetry and mission updates.</p>
+    <button id="connect">Connect</button>
+    <button id="disconnect" disabled>Disconnect</button>
+    <div id="status">Status: Not connected</div>
+    <h2>Live events</h2>
+    <pre id="output">Waiting for events...</pre>
+
+    <script>
+        const status = document.getElementById("status");
+        const output = document.getElementById("output");
+        const connectButton = document.getElementById("connect");
+        const disconnectButton = document.getElementById("disconnect");
+        let client;
+
+        function log(message) {
+            output.textContent =
+                new Date().toLocaleTimeString() + " " + message + "\n\n" +
+                output.textContent;
+        }
+
+        connectButton.onclick = () => {
+            if (typeof StompJs === "undefined") {
+                status.textContent = "STOMP library did not load. Check internet access and reload.";
+                return;
+            }
+
+            client = new StompJs.Client({
+                brokerURL: "ws://localhost:8080/ws",
+                reconnectDelay: 0,
+                onConnect: () => {
+                    status.textContent = "CONNECTED — listening for AeroSaga events";
+                    connectButton.disabled = true;
+                    disconnectButton.disabled = false;
+                    log("STOMP connected successfully.");
+
+                    client.subscribe("/topic/TELEMETRY_UPDATE", message => {
+                        log("TELEMETRY_UPDATE:\n" + message.body);
+                    });
+
+                    client.subscribe("/topic/MISSION_STATUS_UPDATE", message => {
+                        log("MISSION_STATUS_UPDATE:\n" + message.body);
+                    });
+
+                    log("Subscribed to both event topics.");
+                },
+                onStompError: frame => {
+                    status.textContent = "STOMP error";
+                    log("STOMP ERROR: " + frame.headers.message + "\n" + frame.body);
+                },
+                onWebSocketError: () => {
+                    status.textContent = "WebSocket error — check that the app is running.";
+                    log("WebSocket connection error.");
+                },
+                onWebSocketClose: () => {
+                    status.textContent = "Disconnected";
+                    connectButton.disabled = false;
+                    disconnectButton.disabled = true;
+                    log("WebSocket connection closed.");
+                }
+            });
+
+            client.activate();
+            status.textContent = "Connecting...";
+        };
+
+        disconnectButton.onclick = () => {
+            if (client) client.deactivate();
+        };
+    </script>
+</body>
+</html>

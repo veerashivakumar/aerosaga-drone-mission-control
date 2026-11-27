@@ -1,0 +1,122 @@
+--- Page 1 ---
+AeroSaga Team Integration Rules
+Page 1
+ AEROSAGA
+ Team Integration Rules & Shared Technical Contract
+ One common instruction document for all four team members and their AI coding assistants
+ 
+Use alongside: AeroSaga Revised Team Allocation and Gap Checklist. Purpose: preserve completed work and make remaining
+components integrate through one agreed contract.
+1. Mandatory rules for everyone
+  Inspect the existing repository, README, build files, APIs, DTOs, WebSocket setup, and branches before changing code. Mark
+each requirement DONE, PARTIAL, MISSING, or BLOCKED.
+  Do not restart the project or overwrite working code. Implement only verified gaps and preserve completed integration.
+  Use the team's shared repository and agreed branch/pull-request workflow. If local projects are separate, agree how they will be
+merged before more work proceeds.
+  Do not independently rename endpoints, JSON fields, event names, enum values, or workflow IDs. Agree contract changes with
+every affected team first.
+  Never fake successful backend operations. Show actual API responses and errors.
+  Use mock drones only unless hardware integration is explicitly approved. Document demo-only login and in-memory data that
+resets on restart.
+2. Team ownership
+  Team 1 — Frontend dashboard: React shell, demo login, fleet cards/list, 3D map, selected-drone details, map loading/error
+states. Coordinate with Team 2 on shared UI and Team 4 on drone APIs/telemetry.
+  Team 2 — Mission UI: mission creation, list/filters, details/timeline, live status, and command buttons only when supported.
+Coordinate with Team 1 on shared UI, Team 3 on workflow states/commands, and Team 4 on APIs/events.
+  Team 3 — Temporal: workflows/activities, worker/task queue, queries/signals, retries/timeouts, compensation, and worker-restart
+testing. Coordinate with Team 4 on workflow start/status integration and Team 2 on commands/states.
+  Team 4 — REST/telemetry: REST APIs/DTOs, mock telemetry, WebSocket events, stale telemetry detection, CORS, API
+documentation. Coordinate with Teams 1/2 on consumers and Team 3 on workflow integration.
+3. Shared REST API contract — proposed baseline
+  POST /api/missions — create/start a mission; return missionId and workflowId where available.
+  GET /api/missions — list missions. GET /api/missions/{missionId} — mission details/status.
+  GET /api/drones — list drones. GET /api/drones/{droneId} — drone details.
+  POST /api/telemetry — receive a telemetry update if this route is used by the simulator.
+  POST /api/missions/{missionId}/cancel — optional; include only if cancellation is implemented and agreed.
+  These routes are the planning baseline, not proof that they already exist. Compare with current code and preserve working
+routes. Use one configurable API base URL, camelCase JSON fields, ISO-8601 timestamps with timezone, latitude then longitude,
+documented units, request validation, and clear error responses.
+4. Shared data fields
+  Required telemetry baseline: droneId, latitude, longitude, altitude, batteryPercent, connectionStatus, timestamp.
+  Example: {"droneId":"DR-001","latitude":17.385,"longitude":78.486,"altitude":120,"batteryPercent":82,"connectionStatus":"ONLIN
+E","timestamp":"2026-10-16T10:00:00Z"}.
+  Illustrative mission request: {"droneId":"DR-001","destination":{"latitude":17.385,"longitude":78.486},"packageId":"PKG-001"}.
+Illustrative response: {"missionId":"MIS-001","workflowId":"drone-mission-MIS-001","status":"RUNNING"}. Match actual agreed
+DTOs and document them in README/OpenAPI.
+  Optional fields such as speed, temperature, signalStrength, flightTime, distanceCovered, or waypoints require agreement on
+meaning, units, and source. Never fabricate live measurements.
+5. Shared WebSocket contract
+  Agree on one actual WebSocket endpoint (the planning document suggests /ws/telemetry) and one message format. Confirm the
+implementation before assuming it exists.
+
+--- Page 2 ---
+AeroSaga Team Integration Rules
+Page 2
+  Event names: TELEMETRY_UPDATE and MISSION_STATUS_UPDATE. Telemetry events carry droneId, coordinates, altitude,
+batteryPercent, connectionStatus, and timestamp. Mission events carry missionId, droneId, status, currentStep, and timestamp.
+  Team 1 consumes telemetry for map/fleet/drone details. Team 2 consumes mission events for mission rows/status/timeline.
+Frontend must handle socket disconnect/reconnect and errors. Backend documents event names and required fields. Never send
+secrets in events.
+6. Shared mission states and behaviour
+  Mission sequence: TAKEOFF → NAVIGATE → DROP_PACKAGE → RETURN_TO_BASE.
+  Suggested mission states: PENDING, RUNNING, WAITING_FOR_RECONNECT, COMPENSATING, COMPLETED, FAILED,
+CANCELLED. Suggested step states: PENDING, ACTIVE, COMPLETED, FAILED, SKIPPED. Preserve existing enum values if
+already implemented; map them to friendly UI labels rather than inventing conflicting values.
+  Offline: detect stale telemetry using a configurable threshold; show the last-known position as stale; Team 4 signals the relevant
+Temporal workflow; Team 3 applies the agreed signal/condition and timeout policy.
+  Low battery or package-drop failure triggers the configured Return to Base compensation attempt and records the actual
+outcome. Do not imply physical flight control.
+7. Operator commands
+  Start Mission: validate request, start the Temporal workflow, return IDs.
+  Cancel Mission: optional; define cancellation semantics and resulting state.
+  Return to Base: agree on the workflow signal/command, response, and resulting state.
+  Emergency Abort: confirm Week 4 scope and define the simulated behaviour. Do not imply a real-world safety action. Only show
+buttons that are implemented end-to-end.
+8. Git and collaboration rules
+  Use a shared repository and feature branches; agree ownership of shared files and avoid simultaneous edits to the same files.
+  Pull/fetch latest main before substantial work. Make small meaningful commits, open pull requests, request review, and run
+builds/tests before merging.
+  Never commit passwords, API keys, tokens, .env files, local config containing secrets, or generated build output.
+  Contract changes require notifying affected teams and updating producer, consumer, documentation, and tests together.
+9. Configuration and secrets
+  Centralize API/WebSocket URLs, ports, telemetry freshness threshold, and low-battery threshold in agreed configuration.
+Confirm exact property names and ports from the repository.
+  Login is frontend-only demo behaviour, not secure authentication, unless the team lead explicitly changes scope.
+  No third-party API key is inherently required for the core mock-drone demo; check the selected map provider's license and key
+requirements.
+  Share API contracts and environment-variable names, not secret values. Never paste genuine credentials into AI prompts. If a
+real key is required, keep it in local environment configuration and use an approved secure channel.
+10. Integration checkpoints
+  A — Audit each requirement as DONE / PARTIAL / MISSING / BLOCKED.
+  B — Agree actual routes, DTOs, enums, event names, timestamps, coordinate order, units, and command semantics.
+  C — Run Spring Boot; test APIs with curl/Postman; start a Temporal workflow and inspect it in Temporal UI.
+  D — Run React; verify map and mission UI with mock data, then connect to actual APIs/WebSocket.
+  E — End-to-end test mission creation, returned IDs, live telemetry/status, offline/reconnect, and compensation.
+  F — Restart the Spring Boot worker during a running workflow and verify recovery while Temporal persistence remains available.
+  G — Final demo with 50+ simulated drones; verify README setup, document limitations, and capture demo evidence.
+11. Mandatory prompt for every AI coding assistant
+  You are contributing to the existing AeroSaga project. Read the Revised Team Allocation and Gap Checklist and this Team
+Integration Rules document. First inspect the provided repository and report my assigned requirements as DONE, PARTIAL,
+MISSING, or BLOCKED. Preserve completed work, current Java/Spring Boot versions, working API routes, DTOs, WebSocket
+formats, and team conventions. Do not recreate the project or change shared contracts independently. Follow the agreed endpoint,
+JSON, status, timestamp, coordinate, and WebSocket conventions. Coordinate contract changes with affected teams before
+implementing them. Implement only verified gaps in small steps. Do not invent API routes, fields, credentials, security guarantees,
+
+--- Page 3 ---
+AeroSaga Team Integration Rules
+Page 3
+real drone control, or successful backend outcomes. Run relevant builds/tests, list changed files, provide run commands and
+evidence, and report remaining blockers. The system uses mock drones; login is demo-only unless real authentication is explicitly
+approved. Document in-memory data reset behaviour and other limitations.
+12. Final acceptance checklist
+  Frontend starts and routes work; demo login is clearly non-secure.
+  At least 50 simulated drones render on the selected map.
+  Mission submission returns real missionId/workflowId from the backend.
+  Temporal workflow is inspectable and status/current step are consistent.
+  Telemetry updates map markers without page refresh.
+  Offline detection and reconnection reach the corresponding workflow.
+  Low battery/package failure triggers configured compensation and records the outcome.
+  Worker restart recovery is tested and recorded.
+  API/WebSocket contracts, setup instructions, and limitations are documented.
+Working principle: One project, one agreed contract, four clear ownership areas, incremental integration, and verified end-to-end
+behaviour. Do not wait until the final day to combine the components.

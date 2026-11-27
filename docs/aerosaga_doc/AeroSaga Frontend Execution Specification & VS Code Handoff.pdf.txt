@@ -1,0 +1,173 @@
+--- Page 1 ---
+AEROSAGA • INFOTACT SOLUTIONS FULL-STACK JAVA ENGINEERING (VOL. II)
+Frontend Master Execution & Visual Specification
+Context Brief for ChatGPT & Implementation Blueprint for VS Code AI (React + Spring Boot + Temporal.io)
+Workﬂow Handoff Purpose: Upload this PDF to ChatGPT so it understands your exact repository
+audit, target UI design tokens, and Spring Boot/Temporal API contracts. Use the copy-paste prompt in
+Section 6 inside VS Code to transform your current unstyled prototype into the complete production
+frontend without breaking backend integration.
+1. Audit of Current Build vs. Target Reference UI
+Inspection of your current React workspace (https://lh3.googleusercontent.com/gg-
+dl/AHiVA1kmMe79Zpk5G9_Way2vqdyScGYc_opGDFgjaWRzcrqysw62V39JgUgXyqAK1BgcFQGqy0FQ1qJJQtl7ivAS
+aY4puTip-5kZ8EkldQWiVehjnVsqVk6bWpwpneKDqDBjw3Ru58bM6p8p_UsgXyD9-
+_NLkIdA2QQHuw7x7csVChhVGFKOIw) against the target UI (AeroSaga_Final_UI_Reference.png) and
+Team Integration Rules identiﬁes the exact gaps to ﬁx:
+UI Area Current Prototype State Required Target Fix
+Sidebar Navigation Unstyled native HTML buttons for Live
+Map, Alerts, Analytics, Settings; bottom
+Demo Operator blockUniform dark navy rail (#0B132B), active
+pill (#1D63ED), red badge 2 on Alerts,
+green System Online status card at
+bottom
+Top Header Bar Missing global search bar, notiﬁcation
+bell, operator badge, and live clock64px white bar (#FFFFFF) with search
+input, bell alert dot, initials avatar (VS),
+operator role, and monospace live clock
+Dashboard View Displays raw vertical list of CRITICAL:
+Drone connection lost alert cards5 KPI summary cards + 2-column split:
+Interactive 3D/Satellite Fleet Map (68%) +
+Searchable Fleet List panel (32%)
+Missions View Incomplete or disconnected from
+backend status enumsFilter tabs (All, Active, Completed, Failed),
+search/dropdowns, progress bars, and
+Create Mission modal wired to POST
+/api/missions
+Fleet / Drone Detail No dedicated single-drone telemetry viewBreadcrumb header, Send Command &
+Return to Base actions, drone visual
+card, 7 telemetry cards, mini-map, and 4-
+step waypoint timeline
+2. Exact Design System: Colors, Typography & Assets
+Enforce these exact hex tokens and font stacks in Tailwind CSS or global CSS variables so every
+component matches the reference screens:
+AeroSaga — Frontend Master Execution & Visual Speciﬁcation Page 1 of 5
+--- Page 2 ---
+Token Name Hex / Value Exact Component Usage
+--bg-sidebar#0B132B Left navigation rail background and Login left hero overlay
+--bg-canvas #F1F5F9 Main dashboard workspace background and Login right panel
+--bg-surface#FFFFFF KPI cards, map frame, ﬂeet list, mission table, telemetry cards
+--brand-primary#1D63ED Active nav pill, Sign In, + Create Mission, Send Command,
+active tab
+--status-online#10B981 Online badge text, System Online pulse dot, positive KPI trend
+arrows
+--status-enroute#2563EB En Route / In Progress status pills and active waypoint marker
+--status-warning#F59E0B Low Battery status badge (18%) and Pending indicator
+--status-critical#DC2626 Return to Base button, Oﬄine/Failed badges, Geofence
+boundary
+--text-primary#0F172A Page titles, KPI values, Drone IDs, primary table values
+--border-subtle#E2E8F0 1px crisp card borders, header divider, table row separators
+UI Font Stack: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-
+serif (weights 400, 500, 600, 700, 800).
+Monospace Font Stack: 'JetBrains Mono', 'Fira Code', monospace for header clock (20:47:12),
+Mission IDs (MSN-001), and GPS coordinates (17.38321, 78.49234).
+Visual Assets & Map Imagery: Do not leave broken image tags. Use clean SVG drone icons (Lucide
+React), Esri World Imagery satellite tiles
+(https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{
+y}/{x}) or CesiumJS/Deck.gl imagery, and a sky-blue rounded container (#E0F2FE) for the
+quadcopter hardware preview on the Fleet Detail screen.
+3. Screen-by-Screen Component Architecture
+Screen 1 — Split Login Gate (/login): Left 50% dark navy hero panel with drone sunset backdrop,
+"Monitor. Coordinate. Deliver." headline, and 4 feature badges (Live Tracking, Mission Management,
+Smart Alerts, Reliable Workﬂows). Right 50% white card with Email/Username, Password, Remember
+Me, Sign In button, and Use Demo Account button (clearly labeled as demo-only UI per Section 9 of
+Team Integration Rules).
+Screen 2 — Main Dashboard (/dashboard): Top 5 KPI cards (Total Drones, Online, Oﬄine, Low Battery,
+Active Missions) computed dynamically from GET /api/drones and GET /api/missions. Below: 12-
+column grid with 8-column Interactive Map (Map/Satellite toggle, search bar, custom dark drone callout
+pins showing ID + status + battery, red Geofence polygon, H Home Base marker, bottom legend) and
+4-column Fleet List (ﬁlter dropdown, search input, clickable drone rows).
+AeroSaga — Frontend Master Execution & Visual Speciﬁcation Page 2 of 5
+--- Page 3 ---
+Screen 3 — Missions Control (/missions): Header with + Create Mission primary button opening a
+modal (Drone selector, Mission Type, Destination Lat/Lng, Package ID). Card with status ﬁlter tabs (All,
+Active, Completed, Failed), search bar, and 8-column table (Mission ID, Drone ID, Type, Destination,
+Status pill, Start Time, Progress bar, View button).
+Screen 4 — Selected Drone Telemetry (/fleet/:droneId): Top action bar with Send Command
+(#1D63ED) and Return to Base (#DC2626) wired only to supported backend endpoints. Left card
+shows hardware photo, model, Last Seen, Current Mission, Status, Flight Time, Distance Covered. Right
+grid shows Battery %, Altitude, Speed, Latitude, Longitude, Temperature, Signal Strength, Live Location
+mini-map, and 4-step Mission Waypoints list (TAKEOFF → NAVIGATE → DROP_PACKAGE →
+RETURN_TO_BASE).
+4. Shared Backend Contract (Preserve Existing Java/Spring Boot Integration)
+All frontend services must read from one centralized conﬁguration ﬁle (src/config/apiConfig.js) and
+strictly preserve the agreed DTOs and WebSocket payloads:
+Endpoint / Channel Agreed Contract & Payload Format
+GET /api/drones
+GET
+/api/drones/{droneId}Returns drone objects with droneId, latitude, longitude,
+altitude, batteryPercent, connectionStatus (ONLINE,
+OFFLINE, LOW_BATTERY, EN_ROUTE), timestamp, and optional agreed
+telemetry ﬁelds.
+POST /api/missions
+GET /api/missionsCreates/lists missions. Request: {"droneId","destination":
+{"latitude","longitude"},"packageId"}. Response returns real
+missionId, workflowId, status, and currentStep. Never fake
+success on HTTP errors.
+POST
+/api/missions/{id}/cancelTrigger Return to Base / Cancel only if implemented on backend; display actual
+pending/accepted/rejected API response.
+WS /ws/telemetry Consumes JSON messages with type: "TELEMETRY_UPDATE" and type:
+"MISSION_STATUS_UPDATE". States: PENDING, RUNNING,
+WAITING_FOR_RECONNECT, COMPENSATING, COMPLETED, FAILED,
+CANCELLED.
+AeroSaga — Frontend Master Execution & Visual Speciﬁcation Page 3 of 5
+--- Page 4 ---
+5. Target React Directory Structure
+src/
+├── config/
+│   └── apiConfig.js              # Centralized REST base URL, WS URL, thresholds
+├── services/
+│   ├── apiClient.js              # Fetch/Axios wrapper for /api/drones & /api/missions
+│   └── useTelemetrySocket.js     # WebSocket hook with auto-reconnect & status 
+handling
+├── layouts/
+│   └── AppShell.jsx              # #0B132B Sidebar + 64px Top Header + Live Clock
+├── pages/
+│   ├── LoginPage.jsx             # Split-screen demo auth UI
+│   ├── DashboardPage.jsx         # 5 KPI cards + Map (68%) + Fleet List (32%)
+│   ├── MissionsPage.jsx          # Filter tabs, Missions table, Create Mission modal
+│   └── DroneDetailPage.jsx       # Telemetry bento grid, mini-map, 4-step waypoints
+└── components/
+    ├── FleetMap.jsx              # 50+ drone markers, flight paths, geofence, Home 
+Base
+    └── StatusBadge.jsx           # Unified pill styling for backend status enums
+6. Copy-Paste Execution Prompt for VS Code AI
+Paste the exact prompt below into your VS Code AI chat (Copilot / Cline / Continue) while your React
+project folder is open:
+AeroSaga — Frontend Master Execution & Visual Speciﬁcation Page 4 of 5
+--- Page 5 ---
+You are completing the React frontend for "AeroSaga: Temporal.io Autonomous Drone 
+Mission Control".
+FIRST: Inspect my existing frontend repository (package.json, src/ files, API/WebSocket 
+services, and map library) before modifying anything. Preserve all working Spring Boot 
+REST API calls, WebSocket hooks, and Java/Temporal DTO field names (droneId, missionId, 
+workflowId, latitude, longitude, altitude, batteryPercent, connectionStatus, 
+currentStep, status).
+YOUR TASK: Refactor and complete the UI to match the AeroSaga Final Design System 
+without breaking backend integration:
+1. Theme & Layout (AppShell.jsx):
+   - Replace unstyled sidebar buttons with a fixed 240px #0B132B navy sidebar, #1D63ED 
+active pill, red badge count on Alerts, and a bottom green "System Online" status card.
+   - Add a 64px #FFFFFF top header bar with global search input, bell icon, operator 
+avatar ("VS" / Demo Operator), and live monospace clock.
+   - Use #F1F5F9 main canvas background, #FFFFFF cards with 1px #E2E8F0 borders, Inter 
+font for UI, and JetBrains Mono for IDs/coordinates/clock.
+2. Login Page (/login): Build the 2-column split screen (left dark navy drone hero + 4 
+feature badges; right white card with demo login form and "Use Demo Account" button).
+3. Dashboard (/dashboard):
+   - Render 5 KPI cards (Total Drones, Online, Offline, Low Battery, Active Missions) 
+calculated from live/mock backend drone & mission state.
+   - Render a 12-column split: 8-column Fleet Map supporting 50+ simulated drones, 
+custom dark status callout pins, dashed flight paths, red Geofence zone, and Home Base 
+marker; paired with a 4-column searchable Fleet List where clicking any drone navigates 
+to /fleet/:droneId.
+4. Missions (/missions): Render filter tabs (All, Active, Completed, Failed), 
+search/type/status filters, progress bars, and a Create Mission modal wired to POST 
+/api/missions that displays the real returned missionId and workflowId.
+5. Drone Detail (/fleet/:droneId): Build the telemetry bento view with "Send Command" 
+(#1D63ED) and "Return to Base" (#DC2626) buttons (wired only to supported backend 
+endpoints), hardware overview card, Battery/Altitude/Speed/GPS/Temp/Signal cards, live 
+mini-map, and 4-step waypoint timeline (TAKEOFF -> NAVIGATE -> DROP_PACKAGE -> 
+RETURN_TO_BASE).
+Implement file-by-file, install lucide-react if missing, ensure loading/empty/error 
+states are handled honestly, and list all modified files and run commands at the end.
+AeroSaga — Frontend Master Execution & Visual Speciﬁcation Page 5 of 5

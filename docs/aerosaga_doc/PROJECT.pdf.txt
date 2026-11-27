@@ -1,0 +1,260 @@
+--- Page 1 ---
+ 
+ 
+Page1 INFOTACT SOLUTIONS  PROJECT DOCUMENT – ADVANCED 
+FULL -STACK JAVA ENGINEERING (VOL. II)  
+ 
+Real -World Applications - Hands -on System Building  
+Project 1 - "PolyglotMesh": GraalVM Multi -Language Runtime Sandbox  
+Problem Statement:  Microservice sprawl is expensive and introduces massive network latency. When a 
+Java enterprise application needs to execute a Python machine learning script or render a React 
+component server -side (JavaScript), spinning up separate Docker containers and c ommunicating via 
+REST/gRPC  adds milliseconds of delay and creates infrastructure nightmares.  
+Use Case:  An engineer at Infotact  opens the PolyglotMesh  dashboard to build a dynamic pricing engine. 
+Instead of deploying three separate services, they write a Python script for the pricing algorithm, a 
+JavaScript snippet for custom validation, and Java for the database interaction —all within the same UI. 
+The Spring Boot backend, powered by GraalVM, executes the Python and JS natively inside the same Java 
+JVM  memory space, resulting in zero network overhead and sub -millisecond execution times.  
+Key Modules:  
+• GraalVM Polyglot Engine:  The core runtime utilizing the Truffle framework to execute Python, 
+JavaScript, and Ruby natively within the Java Virtual Machine.  
+• Context Isolation Sandbox (Java):  Advanced Java security managers and GraalVM contexts 
+configured to securely restrict the CPU and memory limits of the user -submitted Python/JS code.  
+• Execution API (Spring Boot 3):  Exposes a reactive REST API (WebFlux ) to receive code payloads, 
+execute them via the Polyglot engine, and return the output.  
+• Polyglot IDE Dashboard (React & Monaco):  A multi -tab browser IDE allowing developers to write, 
+test, and deploy mixed -language scripts seamlessly.  
+Week -wise Development Plan:  
+Week  Backend (Java 17+, GraalVM, Spring WebFlux)  Frontend (React, Monaco Editor)  
+Week 1  GraalVM Setup:  Configure a Spring Boot 
+project running on GraalVM. Integrate the 
+graal -sdk and write the first Java class that 
+successfully executes a "print('Hello')" Python 
+string.  IDE Scaffolding:  Integrate Microsoft's 
+Monaco Editor into React. Setup tabs 
+to handle different language syntax 
+highlighting (Java, Python, JS).  
+--- Page 2 ---
+ 
+ 
+Page2 Week 2  Context Sandboxing:  Implement strict 
+GraalVM Context limits. Restrict the embedded 
+Python/JS code from accessing the host OS file 
+system or network sockets.  Execution UI:  Build a split -pane layout 
+with a "Console Output" window. 
+Connect the "Run" button to the Spring 
+WebFlux backend.  
+Mid-
+Project 
+Review  Polyglot Audit:  Demonstrate passing a Java 
+HashMap into a Python script, manipulating it 
+in Python, and returning the result to Java with 
+zero serialization overhead.  Sandbox Validation:  Prove the UI 
+catches and elegantly displays error 
+stacks when a user submits malicious 
+or infinite -loop Python code.  
+Week 3  Native Image Compilation:  Configure GraalVM  
+Native Image (AOT compilation) to compile the 
+entire Spring Boot application into a 
+standalone binary for lightning -fast startup 
+times.  Performance Metrics:  Build real -time 
+metric cards showing execution time 
+(ms) comparing the Polyglot engine vs. 
+a traditional mock REST call.  
+Week 4  Data Binding:  Allow users to connect mock 
+MongoDB queries to their scripts, pulling data 
+via Java and processing it in Python natively.  Refine & Polish:  Finalize the IDE 
+workflow. Implement saving/loading of 
+polyglot scripts into a backend 
+database.  
+Final 
+Project 
+Review  A highly advanced JVM sandbox executing 
+multiple programming languages in a single 
+memory space securely.  A sophisticated, developer -focused IDE 
+rivaling enterprise serverless platforms.  
+ 
+Project 2 - "AeroSaga": Temporal.io Autonomous Drone Mission Control  
+Problem Statement:  Standard Java REST APIs are stateless and synchronous. If a long -running, multi -step 
+distributed process (like an autonomous drone delivery taking 45 minutes) loses its network connection 
+midway, standard Spring Boot applications lose the execution state, requiring complex manual database 
+polling to recover.  
+Use Case:  A logistics operator monitors a fleet of 50 delivery drones via a 3D browser map. A drone drops 
+offline during a delivery due to a storm. Instead of the backend failing, the Java backend utilizing 
+Temporal.io automatically pauses the "Mission Workflow". I t enters a suspended, durable state. Two 
+hours later, when the drone reconnects, the Java workflow seamlessly wakes up and resumes the 
+execution exactly where it left off, instructing the drone to return to base, with the UI updating 
+automatically.  
+Key Modules:  
+• Temporal Cluster (Docker):  The distributed state engine that persists the execution state of the 
+Java code.  
+--- Page 3 ---
+ 
+ 
+Page3 • Workflow Orchestrator (Java Temporal SDK):  Deterministic Java code defining the multi -step 
+saga of a drone flight (Takeoff → Navigate → Drop → Return), including complex compensation 
+logic (e.g., Return to Base on low battery).  
+• Telemetry Gateway (Spring Boot & WebSockets):  Receives high -frequency GPS pings from mock 
+drones and routes them to the frontend.  
+• 3D Fleet Dashboard (React & CesiumJS):  A 3D globe visualization rendering live drone telemetry 
+and current Temporal workflow states.  
+Week -wise Development Plan:  
+Week  Backend (Java Temporal SDK, WebSockets)  Frontend (React, CesiumJS / 
+Deck.gl)  
+Week 1  Temporal Foundation:  Spin up a local Temporal 
+cluster via Docker. Write the first basic Java 
+Workflow and Activity interface for a drone 
+"Takeoff" command.  3D Scaffolding:  Initialize React app. 
+Integrate CesiumJS or Deck.gl to 
+render a 3D Earth and static drone 
+markers.  
+Week 2  Mission Sagas:  Write complex Java Workflows 
+utilizing Promise.allOf to orchestrate multiple 
+drones, and implement @WorkflowMethod for 
+state queries.  Live Telemetry:  Connect 
+WebSockets. Animate the 3D drone 
+markers moving across the map 
+based on backend GPS streams.  
+Mid-
+Project 
+Review  Resiliency Audit:  Start a 10 -minute drone 
+workflow. Manually kill the Spring Boot server 
+halfway through, restart it, and prove the 
+workflow resumes exactly where it left off.  Visual Check:  Ensure the 3D globe 
+performs smoothly while rendering 
+50+ moving markers.  
+Week 3  Compensation Logic:  Implement Temporal 
+"Compensating Transactions". If the "Drop 
+Package" activity fails, automatically trigger the 
+"Return to Base" activity.  Workflow UI:  Build a side -panel 
+displaying the live DAG (Directed 
+Acyclic Graph) of the drone's mission 
+steps (Pending, Active, Completed).  
+Week 4  Signal Methods:  Implement @SignalMethod to 
+allow humans to dynamically interrupt a running 
+workflow (e.g., clicking an "Emergency Abort" 
+button in the UI).  Refine & Polish:  Polish the UI 
+controls. Ensure visual states 
+perfectly sync with the backend 
+Temporal database.  
+Final 
+Project 
+Review  A bulletproof, stateful Java orchestration engine 
+capable of surviving massive infrastructure 
+failures.  An interactive 3D command center 
+providing real -time oversight of 
+autonomous agents.  
+ 
+--- Page 4 ---
+ 
+ 
+Page4 Project 3 - "ByteSwarm ": Browser -Based Distributed Compute 
+Grid  
+Problem Statement:  Cloud compute for massive data processing (e.g., Monte Carlo risk simulations, brute -
+force cryptography) is astronomically expensive. However, inside a large enterprise, there are thousands 
+of employee web browsers sitting idle, representing massive untapp ed CPU power.  
+Use Case:  An analyst needs to run a complex risk simulation on 10 million financial records. They upload 
+the dataset to the ByteSwarm  dashboard. The Java backend (built with Netty for ultra -high throughput) 
+chunks the dataset into 10,000 tiny pieces. It then streams these chunks via WebSockets to 50 active React 
+dashboards currently open across the company. The React apps silently compu te the math in the 
+background using HTML5 Web Workers, send the results back, and the Java backend stitches the final 
+output together —achieving supercomputer speeds for free.  
+Key Modules:  
+• High -Throughput TCP Server (Java NIO / Netty):  Replaces standard Tomcat with Netty to 
+maintain thousands of persistent, low -latency WebSocket connections without memory bloat.  
+• Job Chunking Engine (Java):  Algorithms to partition massive datasets and distribute them evenly 
+across available connected WebSocket clients.  
+• Background Compute (React & Web Workers):  Offloads heavy mathematical processing from the 
+browser's main UI thread to background Web Workers, preventing the user's browser from 
+freezing.  
+• Grid Dashboard (React):  A monitoring UI showing the live topology of the "swarm," including how 
+many browsers are connected and their current CPU contribution.  
+Week -wise Development Plan:  
+Week  Backend (Java Netty / Spring WebFlux)  Frontend (React, Web Workers API)  
+Week 1  Netty WebSocket Server:  Configure a highly 
+tuned Netty server to handle raw 
+WebSocket frames. Build a client registry to 
+track connected browsers.  Grid Connection:  Build a hidden React 
+component that establishes a WebSocket 
+connection and registers itself as an 
+available "Worker Node."  
+Week 2  Chunking Logic:  Write the Java engine to 
+take a mock dataset (e.g., 100,000 math 
+equations), slice it into arrays of 1,000, and 
+dispatch them to the active client registry.  Web Worker Integration:  Implement the 
+HTML5 Web Worker API in React. Receive 
+a chunk of math, compute it in the 
+background thread, and emit the result 
+back to Java.  
+--- Page 5 ---
+ 
+ 
+Page5 Mid-
+Project 
+Review  Throughput Audit:  Prove the Netty server 
+can successfully distribute 5,000 chunks to 
+10 mock browser tabs and receive all 
+answers accurately.  Thread Isolation Check:  Demonstrate that 
+while a browser is crunching a massive 
+dataset, the React UI remains 100% 
+responsive (60 FPS).  
+Week 3  Fault Tolerance:  Write Java logic to handle 
+"dropped workers." If a browser closes a tab 
+mid-computation, the Java server must re -
+assign that specific chunk to another 
+browser.  Topology UI:  Build a stunning network 
+graph UI showing the "Master Node" (Java 
+Server) and all connected "Worker Nodes" 
+(Browsers) blinking as they compute.  
+Week 4  Aggregation Engine:  Build the final 
+aggregation step in Java to stitch the 
+returned arrays back into a single, cohesive 
+file and export it.  Refine & Polish:  Finalize the dashboard 
+metrics (e.g., "Total TFLOPS contributed 
+by the Swarm", "Active Nodes").  
+Final 
+Project 
+Review  A masterclass in asynchronous, non -blocking 
+Java NIO and distributed systems 
+architecture.  A seamless integration of complex 
+background browser threading and real -
+time network visualization.  
+Here is the Common Features Across All Projects  and the Overall Project Summary  formatted specifically 
+for the Advanced Java Engineering  projects, matching the exact enterprise structure of the Infotact 
+Solutions  PDF:  
+Common Features Across All Projects  
+• Asynchronous Programming:  Heavy use of Java 21 Virtual Threads (Project Loom), Spring 
+WebFlux, and non -blocking I/O (Java NIO) to handle massive concurrency without exhausting 
+system threads.  
+• Data Serialization:  Using JSON (via Jackson or Gson) as the exclusive format for all REST API 
+responses, Kafka event payloads, and WebSocket communication.  
+• Real -time Protocols:  Heavy reliance on WebSockets and Apache Kafka Event Streams for instant, 
+bi-directional client -server communication and decoupling heavy background tasks.  
+• Configuration Management:  Using application.yml properties and .env files to securely manage 
+environment variables and secrets (database URIs, API keys, Kafka broker URLs) across different 
+deployment stages.  
+• Modular Code:  Strict separation of concerns adhering to enterprise Java standards (e.g., 
+separating Spring REST Controllers, Kafka Listeners, React frontend components, Entity models, 
+and JPA/Hibernate Repositories).  
+--- Page 6 ---
+ 
+ 
+Page6 • Database & Infrastructure:  Moving beyond simple monolithic databases by utilizing 
+Docker/Testcontainers for ephemeral environments, alongside advanced distributed data stores 
+and state engines (PostgreSQL, Redis, Temporal.io) suited for the Java ecosystem.  
+ 
+Overall Project Summary (Java Volume II - Distributed Compute)  
+Project  Business Type  Technology Focus  
+"PolyglotMesh": Multi -
+Language Sandbox  Serverless Infrastructure 
+& DevOps  GraalVM (Truffle Polyglot API), Spring 
+WebFlux, React, Sandboxing  
+"AeroSaga ": Drone Mission 
+Control  Logistics & Autonomous 
+Systems  Temporal.io, Java SDK, CesiumJS 3D 
+Mapping, WebSockets  
+"ByteSwarm": Browser 
+Compute Grid  High -Performance 
+Computing (HPC)  Java NIO (Netty), Distributed Chunking, 
+React, HTML5 Web Workers  
+ 

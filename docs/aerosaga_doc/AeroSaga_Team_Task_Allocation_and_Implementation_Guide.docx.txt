@@ -1,0 +1,206 @@
+AeroSaga: Temporal.io Autonomous Drone Mission Control
+Team Task Allocation, Feature Specification, API Contract & ChatGPT Build Prompts
+Purpose: give each teammate a clear, independent work package while ensuring the four parts integrate into one working project. This plan is based on the project brief provided by the team. Features marked “recommended addition” are useful scope suggestions, not requirements explicitly stated in the brief.
+1. Project in simple words
+AeroSaga is a fleet-monitoring demo for delivery drones. A user starts a mission, the Java backend starts a durable Temporal workflow, mock drones send GPS/telemetry updates, and the frontend shows drone locations and mission progress on a 3D globe. If a drone goes offline, the backend records the event and the workflow waits for a reconnection signal or follows a defined timeout/recovery policy. If a delivery step fails or battery is low, the workflow can run a compensation action such as Return to Base.
+Important boundary: Temporal preserves and coordinates workflow execution; it does not physically fly a drone or automatically detect every network failure. The application must implement telemetry freshness checks, workflow signals, timeouts, retry policies, and simulated or real drone commands. For this internship demo, use mock drones unless the team lead explicitly approves real hardware integration.
+2. Agreed technology direction
+|
+Backend |
+Java, Spring Boot, Maven Wrapper, Temporal Java SDK
+|
+Workflow engine |
+Temporal Server locally via Docker Compose; Temporal Web UI for inspection
+|
+Live updates |
+Spring WebSocket (choose one message format and document it)
+|
+Frontend |
+React; CesiumJS or Deck.gl (team chooses one and avoids mixing both without a reason)
+|
+Demo data |
+Mock drone simulator/telemetry generator; no real drone required
+|
+Version control |
+Shared GitHub repository; each contributor works on a feature branch and opens a pull request into main
+3. Four work packages
+The requested split uses four work packages: Team 1 and Team 2 are frontend packages; Team 3 and Team 4 are backend packages. If the actual team has fewer than four people, assign more than one package to a person. Avoid having two people edit the same files at the same time.
+TEAM 1 — Frontend: App shell, login screen and fleet map
+Goal: create the main React application layout and the primary 3D fleet view.
+Features to implement
+Create the React project, routing/layout, responsive navigation and consistent styling.
+Login page UI: email/username and password fields, validation messages, loading/error states, and logout control.
+Authentication scope: unless a real authentication backend is agreed, treat login as a UI/demo gate only. Do not hard-code real credentials or claim it is secure authentication. Integrate with backend auth only if Team 4 adds it.
+3D globe/map using the team-selected library (CesiumJS OR Deck.gl). Display mock drone markers with drone ID, latitude, longitude, altitude, battery and connection status.
+Fleet summary cards: total drones, online, offline, active missions, and drones needing attention.
+Map controls: zoom/reset view, select a drone, and visually distinguish online/offline/low-battery states.
+Provide empty/loading/error states and sample mock data while backend endpoints are being completed.
+Files/components suggested
+src/pages/LoginPage.jsx; src/pages/FleetDashboard.jsx; src/components/Navigation.jsx; src/components/FleetSummary.jsx; src/components/DroneMap.jsx; src/components/DroneMarkerDetails.jsx; src/services/apiClient.js; src/styles/.
+Definition of done
+App starts using documented commands and routes render without errors.
+Login form validates empty fields and shows a demo success/error state without pretending to provide production security.
+Map renders at least 50 simulated markers smoothly enough for the demo.
+Selecting a marker shows the selected drone’s basic details.
+All API/WebSocket URLs and message shapes are read from one configuration file, not scattered through components.
+TEAM 2 — Frontend: Mission controls, live status and mission timeline
+Goal: build the operator workflow for creating missions and observing mission progress.
+Features to implement
+Mission creation form: choose drone, destination coordinates, mission type/package label, and submit.
+Mission list/table with mission ID, drone ID, current step, status, start time and last update.
+Mission detail side panel showing ordered steps: Takeoff → Navigate → Drop Package → Return to Base. Use statuses Pending, Active, Completed, Failed, Compensating, and Waiting/Offline.
+Live updates from the backend WebSocket: update map markers and mission panels without refreshing the page.
+Actions: start mission; request cancellation if backend supports it; display reconnect/recovery state. Do not fake backend success if API call fails.
+Error, loading, retry/reconnect and empty states; show clear notification when a mission request is rejected.
+Coordinate with Team 1 on shared UI styles, routes, selected-drone state and API client to avoid duplicated components.
+Files/components suggested
+src/pages/MissionsPage.jsx; src/components/CreateMissionForm.jsx; src/components/MissionTable.jsx; src/components/MissionTimeline.jsx; src/components/MissionDetailsPanel.jsx; src/hooks/useTelemetrySocket.js; src/services/missionService.js.
+Definition of done
+A user can submit a mission request and sees the returned mission/workflow ID.
+Mission status changes when the backend publishes an update.
+The timeline shows current step and failure/recovery state clearly.
+The UI handles offline WebSocket connections and attempts reconnection safely.
+The frontend team provides screenshots or a short demo showing mission creation and live updates.
+TEAM 3 — Backend: Temporal workflows, activities and recovery
+Goal: implement the durable mission orchestration in Java using the Temporal Java SDK.
+Features to implement
+Add the Temporal Java SDK dependency to the existing pom.xml; preserve the team’s existing Spring Boot and Java version choices.
+Add Docker Compose configuration for a local Temporal development server and its required persistence dependencies, following the selected Temporal setup.
+Create DroneMissionWorkflow interface and implementation with @WorkflowMethod and a workflow ID tied to the mission.
+Implement the mission sequence: Takeoff → Navigate → Drop Package → Return to Base using activity interfaces and implementations.
+Register a Temporal worker with a stable task queue and register workflow/activity types.
+Use activity timeouts and retry policies. Make activities safe to retry; do not put non-deterministic I/O, network calls, current time reads or random logic directly in workflow code.
+Add workflow query methods for mission status/current step and signals for events such as telemetry reconnection or operator commands.
+Implement low-battery and package-drop failure handling. Use a compensation/saga approach that attempts Return to Base when required and records the outcome.
+Support waiting for a drone to reconnect using a workflow condition/signal and a defined timeout policy. Do not block a workflow thread with sleep or polling loops.
+Test worker restart: a running workflow should continue from Temporal history after the worker restarts, assuming Temporal Server and its persistence remain available.
+Files/classes suggested
+workflow/DroneMissionWorkflow.java; workflow/DroneMissionWorkflowImpl.java; workflow/DroneMissionState.java; activity/DroneActivities.java; activity/DroneActivitiesImpl.java; config/TemporalWorkerConfig.java; docker-compose.yml; src/test/java/... workflow tests.
+Definition of done
+A test mission can be started and inspected in Temporal UI.
+Workflow state query returns the current mission step and status.
+A simulated disconnection causes a durable wait; a reconnection signal lets the workflow continue.
+A simulated package-drop failure or low-battery condition triggers the configured return-to-base compensation.
+A worker restart does not require manually recreating the workflow.
+Workflow code follows Temporal determinism rules and activities have timeouts/retry policies.
+TEAM 4 — Backend: REST API, telemetry gateway, data models and integration
+Goal: expose stable HTTP/WebSocket interfaces for the frontend and route telemetry into the mission workflow.
+Features to implement
+REST endpoint to create/start a mission; validate request fields and return mission ID/workflow ID.
+REST endpoints to list drones, get drone details, list missions, and fetch mission status. Keep scope small and coordinate exact endpoint ownership with Team 3.
+Telemetry ingress endpoint for mock GPS/battery/connection updates, plus a mock telemetry generator for demos.
+WebSocket endpoint/topic that broadcasts telemetry and mission status events to connected frontend clients.
+Maintain a simple in-memory registry for demo data if no database is required; document that it resets on restart. Do not claim it is durable storage.
+Translate fresh/stale telemetry into online/offline state using a configurable threshold. On reconnection, signal the corresponding Temporal workflow through a clear service interface agreed with Team 3.
+Define shared DTOs and validation rules. Include timestamp, droneId, latitude, longitude, altitude, batteryPercent and connectionStatus in telemetry messages.
+Add CORS configuration for the frontend development origin and clear error responses.
+Authentication: recommended addition only if the internship scope requires it. If real login is implemented, use a proper auth mechanism and never store plaintext passwords. Otherwise document login as a frontend demo screen.
+Add API documentation in README or OpenAPI if available; provide example requests and WebSocket payloads.
+Files/classes suggested
+controller/MissionController.java; controller/DroneController.java; controller/TelemetryController.java; service/MissionService.java; service/TelemetryService.java; telemetry/TelemetryWebSocketConfig.java; model/MissionRequest.java; model/DroneTelemetry.java; model/MissionResponse.java; config/CorsConfig.java.
+Definition of done
+Endpoints work through curl/Postman and are documented.
+Frontend can create a mission and receive a mission ID.
+Mock telemetry can be streamed to a browser through WebSocket.
+A stale/offline drone and a reconnection event are represented consistently and connected to the Temporal workflow.
+API response and event payloads match the shared contract in this document.
+4. Shared API contract (initial proposal)
+These routes and payloads are a proposed integration contract for the team, not a claim that they already exist. Agree on them before coding. If the team lead changes names or formats, update this section and keep frontend/backend implementations aligned.
+|
+Method |
+Endpoint |
+Purpose |
+Example request |
+Example response
+|
+POST |
+/api/missions |
+Create/start mission |
+{"droneId":"DR-001","destination":{"latitude":17.385,"longitude":78.486},"packageId":"PKG-001"} |
+{"missionId":"MIS-001","workflowId":"drone-mission-MIS-001","status":"RUNNING"}
+|
+GET |
+/api/missions |
+List missions |
+— |
+[{"missionId":"MIS-001","droneId":"DR-001","status":"RUNNING","currentStep":"NAVIGATE"}]
+|
+GET |
+/api/missions/{missionId} |
+Mission detail/status |
+— |
+{"missionId":"MIS-001","status":"RUNNING","currentStep":"NAVIGATE","steps":[]}
+|
+POST |
+/api/missions/{missionId}/cancel |
+Request cancellation (if approved) |
+— |
+{"missionId":"MIS-001","status":"CANCEL_REQUESTED"}
+|
+GET |
+/api/drones |
+List drones |
+— |
+[{"droneId":"DR-001","connectionStatus":"ONLINE","batteryPercent":82}]
+|
+GET |
+/api/drones/{droneId} |
+Drone detail |
+— |
+{"droneId":"DR-001","latitude":17.385,"longitude":78.486,"altitude":120,"batteryPercent":82,"connectionStatus":"ONLINE"}
+|
+POST |
+/api/telemetry |
+Ingest one mock telemetry event |
+{"droneId":"DR-001","latitude":17.385,"longitude":78.486,"altitude":120,"batteryPercent":82,"timestamp":"2026-10-12T10:00:00Z"} |
+{"accepted":true}
+5. WebSocket event contract (initial proposal)
+Endpoint suggestion: ws://localhost:8080/ws/telemetry (adjust to the implementation). Send JSON messages with a `type` so the frontend can distinguish event kinds.
+{"type":"TELEMETRY_UPDATE","droneId":"DR-001","latitude":17.385,"longitude":78.486,"altitude":120,"batteryPercent":82,"connectionStatus":"ONLINE","timestamp":"2026-10-12T10:00:00Z"}
+{"type":"MISSION_STATUS_UPDATE","missionId":"MIS-001","droneId":"DR-001","status":"WAITING_FOR_RECONNECT","currentStep":"NAVIGATE","timestamp":"2026-10-12T10:00:00Z"}
+Suggested statuses: PENDING, RUNNING, WAITING_FOR_RECONNECT, COMPENSATING, COMPLETED, FAILED, CANCELLED. Suggested step statuses: PENDING, ACTIVE, COMPLETED, FAILED, SKIPPED. Keep casing and spelling consistent across all teams.
+6. Recommended mission state flow
+PENDING → TAKEOFF → NAVIGATE → DROP_PACKAGE → RETURN_TO_BASE → COMPLETED. If telemetry becomes stale during a mission, move to WAITING_FOR_RECONNECT and wait for a Temporal signal or apply a documented timeout policy. If low battery or a delivery failure occurs, move to COMPENSATING and attempt RETURN_TO_BASE. If compensation also fails, record FAILED and surface it in the UI.
+Safety note: this is a software simulation. Do not issue real flight commands without approved hardware interfaces, safety interlocks, test procedures and supervisor authorization.
+7. Work order and integration checkpoints
+Checkpoint 1: all teammates agree on endpoint names, DTO fields, status enums, coordinate order and WebSocket event types.
+Checkpoint 2: Team 3 starts a single workflow and proves it in Temporal UI using mock activities.
+Checkpoint 3: Team 4 exposes mission creation and mock telemetry endpoints; verify them with curl/Postman.
+Checkpoint 4: Team 1 renders static/mock drones on the globe; Team 2 renders a mission timeline from mock data.
+Checkpoint 5: connect frontend API calls and WebSocket updates to the real backend.
+Checkpoint 6: run the resilience audit: start a long workflow, stop/restart the Spring Boot worker, verify workflow progress continues; simulate drone offline/reconnect and confirm the workflow receives the signal.
+Checkpoint 7: run the full demo with 50+ mock drones, document setup commands and known limitations.
+8. GitHub collaboration rules
+Each person should work on a separate branch, for example: feature/frontend-map, feature/frontend-missions, feature/temporal-workflows, feature/telemetry-api.
+Pull the latest main into the feature branch before beginning substantial work; do not overwrite teammates’ files.
+Commit small, meaningful changes and push only to your own branch.
+Open a pull request into main and request review from the team lead.
+Do not commit secrets, passwords, API keys, local environment files, or generated build output.
+Do not commit the same feature in two branches without coordinating file ownership.
+9. Copy-paste ChatGPT prompts for each work package
+Each teammate can paste the relevant prompt into ChatGPT along with their existing files or repository structure. Ask ChatGPT to work incrementally, explain files, and avoid overwriting existing project decisions.
+TEAM 1 — Frontend app shell and map
+I am working on Team 1 for AeroSaga: Temporal.io Autonomous Drone Mission Control. Build only my frontend work package: React app shell, navigation, login-page UI, fleet summary cards, and a 3D drone map using the library our team selected (CesiumJS OR Deck.gl; ask me which if not specified). The project backend is Java Spring Boot + Temporal. The map must support 50+ mock drone markers and show drone ID, coordinates, altitude, battery, and ONLINE/OFFLINE/LOW_BATTERY state. Login is a demo UI unless a real authentication API is explicitly supplied; do not invent secure authentication. First inspect the files I provide and propose a plan. Then implement one file at a time, explain where each file goes, provide install/run commands, accessible loading/error/empty states, and avoid changing unrelated files. Use the shared API/WebSocket contract from the team document.
+TEAM 2 — Frontend missions and live updates
+I am working on Team 2 for AeroSaga. Build the React mission-control UI: create mission form, mission list, mission detail panel, mission-step timeline, status badges, and WebSocket updates. Mission steps are Takeoff → Navigate → Drop Package → Return to Base. Show statuses PENDING, RUNNING, WAITING_FOR_RECONNECT, COMPENSATING, COMPLETED, FAILED, CANCELLED and step statuses PENDING, ACTIVE, COMPLETED, FAILED, SKIPPED. Use the agreed REST endpoints and WebSocket JSON contract; do not invent endpoint names if the provided contract differs. Handle loading, API errors, reconnecting sockets and empty data. First inspect my existing frontend files, then implement incrementally with file paths and commands. Do not implement backend code.
+TEAM 3 — Temporal workflows and recovery
+I am working on Team 3 for the Java backend of AeroSaga: Temporal.io Autonomous Drone Mission Control. Existing project: Java + Spring Boot + Maven Wrapper. Implement Temporal workflow orchestration only, coordinating with the shared team contract. Add the Temporal Java SDK dependency without arbitrarily upgrading existing Java/Spring Boot versions. Create a DroneMissionWorkflow interface and implementation, activity interface/implementation, stable task queue, worker registration, mission status query, reconnection signal, activity timeouts/retries, and a simulated mission sequence Takeoff → Navigate → Drop Package → Return to Base. Add compensation to attempt Return to Base on low battery or package-drop failure. Keep workflow code deterministic; put I/O in activities and use Temporal condition/signal patterns rather than blocking sleeps or polling loops. Assume mock drones, not real flight hardware. Inspect my pom.xml and source tree first, then give changes file-by-file, tests, Docker/Temporal setup assumptions and run commands. Do not overwrite unrelated work.
+TEAM 4 — REST API, telemetry and integration
+I am working on Team 4 for the Java backend of AeroSaga. Build the Spring Boot REST API and telemetry gateway that integrate the frontend with the Temporal workflow implemented by another teammate. Use the agreed contract: POST /api/missions, GET /api/missions, GET /api/missions/{missionId}, GET /api/drones, GET /api/drones/{droneId}, POST /api/telemetry, and a WebSocket endpoint agreed with the team. Telemetry includes droneId, latitude, longitude, altitude, batteryPercent and timestamp; broadcast TELEMETRY_UPDATE and MISSION_STATUS_UPDATE JSON events. Implement a mock telemetry generator, stale-telemetry/offline detection with a configurable threshold, and call a clearly defined service interface to signal reconnection to the Temporal workflow. Use DTO validation, CORS for the frontend dev origin, clear errors, and document whether demo storage is in-memory. Do not claim in-memory data is durable. Authentication is optional and must be coordinated; do not add fake security. First inspect the current source and pom.xml, propose the exact files, then implement and test incrementally without overwriting unrelated work.
+10. Final acceptance checklist
+A local developer can follow the README and start the backend, Temporal Server, and frontend.
+The UI displays at least 50 simulated drones on the selected 3D map.
+An operator can submit a mission and receives a mission/workflow ID.
+Mission progress appears in both the frontend and Temporal UI.
+Telemetry changes update the map without page refresh.
+A stale drone is shown as offline/waiting and reconnection resumes the defined workflow path.
+A package-drop failure or low-battery condition triggers the documented compensation path.
+The team completes the worker restart resilience test and records the result.
+Each team’s code has been reviewed and merged through pull requests; README lists limitations and demo assumptions.
+11. Items to confirm with the team lead
+Exact Spring Boot and Java versions already in pom.xml (do not blindly change them).
+CesiumJS or Deck.gl choice.
+Whether login is a visual demo only or real backend authentication is required.
+Whether persistence beyond Temporal’s own workflow history is required for drone/mission registry data.
+Exact Week 4 signal-method requirements, because the source text provided ends after “Week 4 — Signal Methods: Implement”.
+Whether the project is strictly mock/simulation or approved drone hardware integration is in scope.

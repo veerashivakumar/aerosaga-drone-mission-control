@@ -1,0 +1,481 @@
+/* ------------------------------------------------- Cesium Fleet Map Mission Control */
+.cesium-map-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 16px;
+  background: #09172a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px rgba(5, 14, 28, 0.35);
+}
+
+.cesium-map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cesium-map-canvas .cesium-viewer,
+.cesium-map-canvas .cesium-viewer-cesiumWidgetContainer,
+.cesium-map-canvas .cesium-widget,
+.cesium-map-canvas canvas {
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.cesium-map-canvas .cesium-widget-credits {
+  display: none !important;
+}
+
+/* ------------------------------------------------- Top Overlay Toolbar */
+.map-top-bar {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.map-top-bar>* {
+  pointer-events: auto;
+}
+
+.map-layer-switch {
+  display: inline-flex;
+  padding: 4px;
+  background: rgba(11, 23, 40, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.map-layer-switch button {
+  min-width: 72px;
+  padding: 7px 16px;
+  color: #94a3b8;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.map-layer-switch button:hover:not(.active) {
+  color: #ffffff;
+}
+
+.map-layer-switch button.active {
+  color: #ffffff;
+  background: #1a68d8;
+  box-shadow: 0 2px 8px rgba(26, 104, 216, 0.45);
+}
+
+.map-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(320px, 100%);
+  padding: 8px 14px;
+  background: rgba(11, 23, 40, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  color: #94a3b8;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.map-search-bar input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.map-search-bar input::placeholder {
+  color: #94a3b8;
+}
+
+.map-fullscreen-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-left: auto;
+  color: #e2e8f0;
+  background: rgba(11, 23, 40, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s ease;
+}
+
+.map-fullscreen-btn:hover {
+  color: #ffffff;
+  background: #1e3a8a;
+  border-color: #3b82f6;
+}
+
+/* ------------------------------------------------- Right-side Vertical Controls */
+.map-controls-right {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 15;
+}
+
+.map-controls-right button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: #cbd5e1;
+  background: rgba(11, 23, 40, 0.92);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  transition: all 0.2s ease;
+}
+
+.map-controls-right button:hover {
+  color: #ffffff;
+  background: #1a68d8;
+  border-color: #3b82f6;
+  box-shadow: 0 4px 14px rgba(26, 104, 216, 0.4);
+}
+
+/* ------------------------------------------------- Bottom Scale Bar */
+.map-scale-bar {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.map-scale-bar span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  letter-spacing: 0.5px;
+}
+
+.scale-bracket {
+  width: 68px;
+  height: 5px;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+
+/* ------------------------------------------------- Bottom Legend Card */
+.map-legend-bar {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  padding: 10px 22px;
+  background: rgba(11, 23, 40, 0.92);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 99px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.legend-line.flight-path.outbound {
+  width: 20px;
+  height: 0;
+  border-top: 2.5px dashed #00a8ff;
+}
+
+.legend-line.flight-path.return-leg {
+  width: 20px;
+  height: 0;
+  border-top: 2.5px dashed #f59e0b;
+}
+
+.legend-circle-wp {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid #00a8ff;
+}
+
+.legend-rect-geofence {
+  width: 17px;
+  height: 13px;
+  border: 2px solid #ef4444;
+  background: rgba(239, 68, 68, 0.28);
+  border-radius: 2px;
+}
+
+.legend-home-badge {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #1d4ed8;
+  border: 1.5px solid #60a5fa;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* ------------------------------------------------- Selected Drone Card */
+.map-selected-drone {
+  position: absolute;
+  top: 72px;
+  left: 16px;
+  width: 290px;
+  padding: 14px 16px;
+  background: rgba(9, 20, 36, 0.94);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 15;
+  color: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.map-selected-drone.minimized {
+  width: auto;
+  min-width: 200px;
+  padding: 10px 14px;
+}
+
+.map-selected-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.map-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+
+.icon-btn-panel {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.icon-btn-panel:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.map-reopen-panel-btn {
+  position: absolute;
+  top: 72px;
+  left: 16px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(9, 20, 36, 0.92);
+  backdrop-filter: blur(14px);
+  color: #38bdf8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  transition: all 0.15s ease;
+}
+
+.map-reopen-panel-btn:hover {
+  background: #1e3a8a;
+  color: #ffffff;
+}
+
+.map-selected-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.map-selected-top small {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.6px;
+}
+
+.map-selected-top strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.selected-status {
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.selected-status.online {
+  background: rgba(0, 230, 118, 0.16);
+  color: #00e676;
+  border: 1px solid rgba(0, 230, 118, 0.35);
+}
+
+.selected-status.in-flight {
+  background: rgba(0, 168, 255, 0.16);
+  color: #00a8ff;
+  border: 1px solid rgba(0, 168, 255, 0.35);
+}
+
+.selected-status.low-battery {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.selected-status.offline {
+  background: rgba(239, 68, 68, 0.16);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.map-selected-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.map-selected-stats small {
+  display: block;
+  color: #94a3b8;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.map-selected-stats strong {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-selected-open {
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #1a68d8;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.map-selected-open:hover {
+  background: #2563eb;
+}
+
+/* ------------------------------------------------- Compact Dashboard Map Overrides */
+.cesium-map-shell.variant-compact .map-selected-drone {
+  top: auto;
+  bottom: 14px;
+  left: 14px;
+  width: 250px;
+  max-width: calc(100% - 28px);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+
+.cesium-map-shell.variant-compact .map-legend-bar {
+  display: none;
+}
+
+/* ------------------------------------------------- Responsive Tweaks */
+@media (max-width: 768px) {
+  .map-top-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .map-search-bar {
+    order: 3;
+    width: 100%;
+  }
+
+  .map-legend-bar {
+    right: 12px;
+    bottom: 12px;
+    gap: 12px;
+    padding: 8px 14px;
+    font-size: 11px;
+  }
+
+  .map-controls-right {
+    right: 12px;
+  }
+}
